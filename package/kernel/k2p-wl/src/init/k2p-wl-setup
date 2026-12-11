@@ -1,0 +1,29 @@
+#!/bin/sh
+# Install the Archer dispatcher, but never enable untested radios by default.
+set -e
+orig=/lib/netifd/wireless/mac80211.sh
+backup=/usr/libexec/wl/mac80211.orig.sh
+[ -f "$orig" ] || exit 1
+[ -f "$backup" ] || cp "$orig" "$backup"
+cp /usr/libexec/wl/mac80211-multi.uc "$orig"
+chmod 755 "$orig" "$backup"
+touch /etc/config/wireless
+for band in 2g 5g; do
+	case "$band" in 2g) radio=k2p24; channel=6; ht=HT20;; 5g) radio=k2p5; channel=36; ht=VHT80;; esac
+	uci -q get wireless."$radio" >/dev/null && continue
+	uci set wireless."$radio"=wifi-device
+	uci set wireless."$radio".type=broadcom
+	uci set wireless."$radio".band="$band"
+	uci set wireless."$radio".channel="$channel"
+	uci set wireless."$radio".htmode="$ht"
+	uci set wireless."$radio".disabled=1
+	uci set wireless."${radio}_ap"=wifi-iface
+	uci set wireless."${radio}_ap".device="$radio"
+	uci set wireless."${radio}_ap".network=lan
+	uci set wireless."${radio}_ap".mode=ap
+	uci set wireless."${radio}_ap".ssid="OpenWrt-K2P-$band"
+	uci set wireless."${radio}_ap".encryption=psk2
+done
+uci commit wireless
+/etc/init.d/wl-guard enable
+exit 0

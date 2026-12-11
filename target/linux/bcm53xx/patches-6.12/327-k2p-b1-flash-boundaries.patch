@@ -1,0 +1,57 @@
+--- a/drivers/mtd/parsers/bcm47xxpart.c
++++ b/drivers/mtd/parsers/bcm47xxpart.c
+@@ -9,6 +9,7 @@
+ #include <linux/module.h>
+ #include <linux/kernel.h>
+ #include <linux/slab.h>
++#include <linux/of.h>
+ #include <linux/mtd/mtd.h>
+ #include <linux/mtd/partitions.h>
+ 
+@@ -118,6 +119,46 @@ static int bcm47xxpart_parse(struct mtd_info *master,
+ 		return -ENOMEM;
+ 	}
+ 
++	/* K2P B1 stock reports 16 MiB NOR, 256 KiB boot, 0xe80000
++	 * firmware, 1 MiB data and four 64 KiB factory/NVRAM blocks.
++	 * Fail closed if the flash geometry or TRX location differs.
++	 */
++	if (of_machine_is_compatible("phicomm,k2p-b1")) {
++		u32 magic = 0;
++
++		if (master->size != 0x1000000 || blocksize != 0x10000) {
++			err = -EINVAL;
++			goto k2p_fail;
++		}
++		err = mtd_read(master, 0x40000, sizeof(magic), &bytes_read,
++			       (u8 *)&magic);
++		if ((err && !mtd_is_bitflip(err)) || bytes_read != sizeof(magic) ||
++		    le32_to_cpu(magic) != TRX_MAGIC) {
++			err = -EINVAL;
++			goto k2p_fail;
++		}
++		bcm47xxpart_add_part(&parts[0], "boot", 0, MTD_WRITEABLE);
++		parts[0].size = 0x40000;
++		bcm47xxpart_add_part(&parts[1], "firmware", 0x40000, 0);
++		parts[1].size = 0xe80000;
++		parts[1].types = trx_types;
++		bcm47xxpart_add_part(&parts[2], "data", 0xec0000, MTD_WRITEABLE);
++		parts[2].size = 0x100000;
++		bcm47xxpart_add_part(&parts[3], "factory", 0xfc0000, MTD_WRITEABLE);
++		bcm47xxpart_add_part(&parts[4], "dev_info", 0xfd0000, MTD_WRITEABLE);
++		bcm47xxpart_add_part(&parts[5], "nvram_backup", 0xfe0000, MTD_WRITEABLE);
++		bcm47xxpart_add_part(&parts[6], "nvram", 0xff0000, MTD_WRITEABLE);
++		for (i = 3; i < 7; i++)
++			parts[i].size = 0x10000;
++		kfree(buf);
++		*pparts = parts;
++		return 7;
++k2p_fail:
++		kfree(buf);
++		kfree(parts);
++		return err;
++	}
++
+ 	/* Parse block by block looking for magics */
+ 	for (offset = 0; offset <= master->size - blocksize;
+ 	     offset += blocksize) {

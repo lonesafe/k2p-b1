@@ -1,0 +1,26 @@
+--- a/net/dsa/dsa.c
++++ b/net/dsa/dsa.c
+@@ -442,5 +442,23 @@ static int dsa_tree_setup_cpu_ports(struct dsa_switch_tree *dst)
+ 		}
+ 	}
+ 
++	/* K2P B1 stock VLANs use GMAC0/port 8 for LAN and
++	 * GMAC1/port 5 for WAN. This mapping is board-specific and
++	 * experimental until validated on the device.
++	 */
++	if (of_machine_is_compatible("phicomm,k2p-b1")) {
++		list_for_each_entry(dp, &dst->ports, list) {
++			struct dsa_port *target;
++
++			if (!dsa_port_is_user(dp) || dp->index > 4 ||
++			    !of_device_is_compatible(dp->ds->dev->of_node,
++						     "brcm,bcm53125"))
++				continue;
++			target = dsa_to_port(dp->ds, dp->index == 4 ? 5 : 8);
++			if (target && dsa_port_is_cpu(target))
++				dp->cpu_dp = target;
++		}
++	}
++
+ 	return dsa_tree_setup_default_cpu(dst);
+ }

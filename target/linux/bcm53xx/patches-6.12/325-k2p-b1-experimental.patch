@@ -1,0 +1,62 @@
+--- a/arch/arm/boot/dts/broadcom/Makefile
++++ b/arch/arm/boot/dts/broadcom/Makefile
+@@ -98,6 +98,7 @@
+ 	bcm47189-luxul-xap-1440.dtb \
+ 	bcm47189-luxul-xap-810.dtb \
+ 	bcm47189-tenda-ac9.dtb \
++	bcm47189-phicomm-k2p-b1.dtb \
+ 	bcm947189acdbmr.dtb
+ dtb-$(CONFIG_ARCH_BCM_CYGNUS) += \
+ 	bcm911360_entphn.dtb \
+--- /dev/null
++++ b/arch/arm/boot/dts/broadcom/bcm47189-phicomm-k2p-b1.dts
+@@ -0,0 +1,49 @@
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++/* Experimental RAM-boot target. Port mapping requires physical validation. */
++/dts-v1/;
++#include "bcm53573.dtsi"
++
++/ {
++	compatible = "phicomm,k2p-b1", "brcm,bcm47189", "brcm,bcm53573";
++	model = "Phicomm K2P B1 (experimental)";
++	chosen { bootargs = "console=ttyS0,115200"; };
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x08000000>;
++	};
++};
++
++&pcie0 {
++	ranges = <0x00000000 0 0 0 0 0x00100000>;
++	#address-cells = <3>;
++	#size-cells = <2>;
++	bridge@0,0,0 {
++		reg = <0x0000 0 0 0 0>;
++		ranges = <0x00000000 0 0 0 0 0 0 0x00100000>;
++		#address-cells = <3>;
++		#size-cells = <2>;
++		wifi@0,1,0 {
++			reg = <0x0000 0 0 0 0>;
++			ranges = <0x00000000 0 0 0 0x00100000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++		};
++	};
++};
++&switch {
++	status = "okay";
++	ports {
++		port@0 { label = "lan1"; };
++		port@1 { label = "lan2"; };
++		port@2 { label = "lan3"; };
++		port@3 { label = "lan4"; };
++		port@4 { label = "wan"; };
++		port@8 {
++			phy-mode = "internal";
++			fixed-link {
++				speed = <1000>;
++				full-duplex;
++			};
++		};
++	};
++};

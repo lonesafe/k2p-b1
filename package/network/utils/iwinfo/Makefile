@@ -83,7 +83,7 @@ MAKE_FLAGS += \
 	FPIC="$(FPIC)" \
 	CFLAGS="$(TARGET_CFLAGS) $(TARGET_CPPFLAGS)" \
 	LDFLAGS="$(TARGET_LDFLAGS)" \
-	BACKENDS="nl80211" \
+	BACKENDS="nl80211$(if $(CONFIG_TARGET_bcm53xx_generic_DEVICE_phicomm_k2p-b1), wl)" \
 	SOVERSION="$(IWINFO_ABI_VERSION)"
 
 define Build/InstallDev

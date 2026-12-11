@@ -556,6 +556,18 @@ define Device/phicomm_k3
 endef
 TARGET_DEVICES += phicomm_k3
 
+define Device/phicomm_k2p-b1
+  DEVICE_VENDOR := Phicomm
+  DEVICE_MODEL := K2P
+  DEVICE_VARIANT := B1 experimental
+  DEVICE_DTS := bcm47189-phicomm-k2p-b1
+  DEVICE_PACKAGES := kmod-k2p-wl-experimental
+  IMAGE_SIZE := 14848k
+  IMAGES := trx
+  IMAGE/trx := append-rootfs | trx-serial | check-size
+endef
+TARGET_DEVICES += phicomm_k2p-b1
+
 define Device/tenda_ac9
   DEVICE_VENDOR := Tenda
   DEVICE_MODEL := AC9
